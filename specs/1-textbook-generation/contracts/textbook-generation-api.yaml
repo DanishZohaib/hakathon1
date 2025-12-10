@@ -1,0 +1,316 @@
+openapi: 3.0.0
+info:
+  title: AI & Humanoid Robotics Textbook Generator API
+  description: API for generating educational textbooks on AI and Humanoid Robotics
+  version: 1.0.0
+  contact:
+    name: Textbook Generator Support
+    email: support@textbook-gen.example.com
+
+servers:
+  - url: https://api.textbook-gen.example.com/v1
+    description: Production server
+  - url: https://staging.textbook-gen.example.com/v1
+    description: Staging server
+
+paths:
+  /textbooks:
+    post:
+      summary: Generate a new textbook
+      description: Creates a textbook based on the provided parameters
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TextbookRequest'
+      responses:
+        '201':
+          description: Textbook generation initiated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextbookResponse'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable request - validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - Textbook Generation
+
+  /textbooks/{textbookId}:
+    get:
+      summary: Get textbook status and details
+      description: Retrieve information about a textbook generation request
+      parameters:
+        - name: textbookId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique identifier for the textbook
+      responses:
+        '200':
+          description: Textbook details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextbookResponse'
+        '404':
+          description: Textbook not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - Textbook Generation
+
+  /textbooks/{textbookId}/download/{format}:
+    get:
+      summary: Download generated textbook
+      description: Download the completed textbook in the specified format
+      parameters:
+        - name: textbookId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique identifier for the textbook
+        - name: format
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [pdf, docx, epub]
+          description: Format to download the textbook in
+      responses:
+        '200':
+          description: Textbook file for download
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Textbook or format not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          description: Invalid format requested
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - Textbook Generation
+
+  /simulations:
+    get:
+      summary: List available simulation environments
+      description: Get a list of supported simulation environments for practical labs
+      responses:
+        '200':
+          description: List of simulation environments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SimulationEnvironment'
+      tags:
+        - Simulation Environments
+
+components:
+  schemas:
+    TextbookRequest:
+      type: object
+      required:
+        - title
+        - subject
+        - target_audience
+      properties:
+        title:
+          type: string
+          description: Title of the textbook
+          example: "Introduction to AI & Humanoid Robotics"
+        subject:
+          type: string
+          description: Subject area of the textbook
+          example: "AI & Humanoid Robotics"
+        target_audience:
+          type: string
+          description: Intended audience for the textbook
+          enum: [beginner, undergraduate, graduate, professional]
+          example: "undergraduate"
+        difficulty_level:
+          type: string
+          description: Overall difficulty level
+          enum: [beginner, intermediate, advanced]
+          default: intermediate
+        programming_language:
+          type: string
+          description: Primary programming language for examples
+          default: "Python"
+          example: "Python"
+        chapters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChapterRequest'
+          minItems: 1
+          maxItems: 100
+        export_formats:
+          type: array
+          items:
+            type: string
+            enum: [pdf, docx, epub]
+          default: ["pdf"]
+          example: ["pdf", "docx"]
+        simulation_environment:
+          type: string
+          description: Simulation environment for practical labs
+          example: "PyBullet"
+        include_practical_labs:
+          type: boolean
+          default: true
+          description: Whether to include practical lab exercises
+        include_code_examples:
+          type: boolean
+          default: true
+          description: Whether to include code examples
+
+    ChapterRequest:
+      type: object
+      required:
+        - title
+        - number
+        - topic
+      properties:
+        title:
+          type: string
+          description: Title of the chapter
+          example: "Introduction to Robotics"
+        number:
+          type: integer
+          description: Chapter number in sequence
+          minimum: 1
+          example: 1
+        topic:
+          type: string
+          description: Main topic covered in the chapter
+          example: "Basic concepts and history"
+        difficulty_level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+          description: Difficulty level of this chapter
+        objectives:
+          type: array
+          items:
+            type: string
+          description: Learning objectives for this chapter
+          example: ["Understand basic robotics concepts", "Identify different types of robots"]
+
+    TextbookResponse:
+      type: object
+      required:
+        - id
+        - status
+        - created_at
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the textbook
+        title:
+          type: string
+          description: Title of the textbook
+        status:
+          type: string
+          description: Current status of textbook generation
+          enum: [pending, processing, completed, failed]
+        created_at:
+          type: string
+          format: date-time
+          description: When the textbook generation was requested
+        completed_at:
+          type: string
+          format: date-time
+          description: When the textbook generation was completed (if completed)
+        export_formats:
+          type: array
+          items:
+            type: string
+          description: Available export formats
+        download_urls:
+          type: object
+          description: URLs for downloading the textbook in different formats
+          additionalProperties:
+            type: string
+        error_message:
+          type: string
+          description: Error message if generation failed
+
+    SimulationEnvironment:
+      type: object
+      required:
+        - name
+        - description
+      properties:
+        name:
+          type: string
+          description: Name of the simulation environment
+          example: "PyBullet"
+        description:
+          type: string
+          description: Brief description of the environment
+          example: "Physics simulation with good Python integration"
+        supported_platforms:
+          type: array
+          items:
+            type: string
+          description: Platforms the environment supports
+          example: ["Windows", "Linux", "macOS"]
+        complexity:
+          type: string
+          enum: [beginner, intermediate, advanced]
+          description: How difficult the environment is to use
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Human-readable error message
+        details:
+          type: object
+          description: Additional error details
+
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key for authentication
+
+security:
+  - apiKey: []
+
+tags:
+  - name: Textbook Generation
+    description: Endpoints for creating and managing textbooks
+  - name: Simulation Environments
+    description: Information about supported simulation environments
